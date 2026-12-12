@@ -7,6 +7,7 @@ import {
   Figma,
   FileSpreadsheet,
   Bot,
+  ChevronDown,
 } from 'lucide-react';
 
 interface SkillCategory {
@@ -222,61 +223,112 @@ export const SkillsSection: React.FC = () => {
           })}
         </div>
 
-        {/* MOBILE & TABLET: Stacked Cards with skills always visible */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-5">
-          {categories.map((cat, index) => (
-            <div
-              key={cat.number}
-              className="rounded-3xl border backdrop-blur-xl p-6 pop-up pop-up-card"
-              data-delay={String((index % 3) + 1)}
-              style={{
-                backgroundColor: 'var(--bg-card)',
-                borderColor: 'var(--border-subtle)',
-                boxShadow: 'var(--shadow-card)',
-              }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="p-2.5 rounded-2xl border flex items-center justify-center"
-                    style={{
-                      backgroundColor: 'var(--bg-card-strong)',
-                      borderColor: 'var(--border-subtle)',
-                    }}
-                  >
-                    {cat.icon}
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono" style={{ color: '#aa88ff' }}>
+        {/* MOBILE & TABLET: Interactive staggered expanding panels matching desktop */}
+        <div className="flex flex-col gap-3.5 lg:hidden">
+          {categories.map((cat, index) => {
+            const isActive = activeIndex === index;
+            const staggerX = cat.staggerUp ? -6 : 6;
+
+            return (
+              <div
+                key={cat.number}
+                className="pop-up"
+                data-delay={String((index % 3) + 1)}
+              >
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isActive}
+                  onClick={() => setActiveIndex(isActive ? null : index)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveIndex(isActive ? null : index);
+                    }
+                  }}
+                  className="relative overflow-hidden cursor-pointer select-none backdrop-blur-xl rounded-2xl border"
+                  style={{
+                    clipPath: 'polygon(14px 0%, 100% 0%, calc(100% - 14px) 100%, 0% 100%)',
+                    transform: `translate3d(${isActive ? 0 : staggerX}px, 0, 0) scale(${isActive ? 1.01 : 1})`,
+                    background: isActive
+                      ? 'linear-gradient(145deg, rgba(170, 136, 255, 0.34) 0%, rgba(109, 40, 217, 0.54) 55%, rgba(0, 0, 0, 0.82) 100%)'
+                      : 'var(--bg-card)',
+                    borderColor: isActive ? '#aa88ff' : 'var(--border-subtle)',
+                    boxShadow: isActive
+                      ? '0 0 32px -8px rgba(170, 136, 255, 0.5)'
+                      : 'var(--shadow-sm)',
+                    transition:
+                      'transform 500ms cubic-bezier(0.16, 1, 0.3, 1), border-color 250ms ease, box-shadow 350ms ease, background 350ms ease',
+                  }}
+                >
+                <div className="px-6 py-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="text-xs font-mono font-semibold tracking-widest shrink-0"
+                      style={{ color: isActive ? '#ffffff' : '#aa88ff' }}
+                    >
                       {cat.number}
                     </span>
+                    <div
+                      className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 ease-smooth"
+                      style={{
+                        borderColor: isActive ? 'rgba(255, 255, 255, 0.45)' : 'var(--border-subtle)',
+                        backgroundColor: 'rgba(0, 0, 0, 0.55)',
+                        transform: isActive ? 'scale(1.06)' : 'scale(1)',
+                      }}
+                    >
+                      {cat.icon}
+                    </div>
                     <h3
-                      className="text-base font-semibold tracking-tight"
-                      style={{ color: 'var(--text-primary)' }}
+                      className="text-base font-semibold tracking-tight truncate"
+                      style={{ color: '#ffffff' }}
                     >
                       {cat.title}
                     </h3>
                   </div>
+
+                  <ChevronDown
+                    className="w-4 h-4 shrink-0 transition-transform duration-300 ease-smooth"
+                    style={{
+                      color: isActive ? '#ffffff' : '#aa88ff',
+                      transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
+                    }}
+                  />
+                </div>
+
+                {/* Smooth Grid Row Accordion Reveal */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateRows: isActive ? '1fr' : '0fr',
+                    transition: 'grid-template-rows 500ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      className="px-6 pb-5 pt-1 flex flex-wrap gap-2 transition-opacity duration-300"
+                      style={{ opacity: isActive ? 1 : 0 }}
+                    >
+                      {cat.skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md"
+                          style={{
+                            backgroundColor: 'rgba(0, 0, 0, 0.62)',
+                            borderColor: 'rgba(255, 255, 255, 0.25)',
+                            color: '#ffffff',
+                          }}
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
                 </div>
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                {cat.skills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-3 py-1.5 rounded-full text-xs font-normal border"
-                    style={{
-                      backgroundColor: 'var(--bg-pill)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
