@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Brain,
   Code2,
@@ -7,7 +7,8 @@ import {
   Figma,
   FileSpreadsheet,
   Bot,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface SkillCategory {
@@ -19,7 +20,13 @@ interface SkillCategory {
 }
 
 export const SkillsSection: React.FC = () => {
-  const [activeIndex, setActiveIndex] = useState<number | null>(0);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [userInteracted, setUserInteracted] = useState<boolean>(false);
+  const [mobileVisible, setMobileVisible] = useState<boolean>(false);
+
+  const mobileSectionRef = useRef<HTMLDivElement>(null);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
+  const mobilePanelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const categories: SkillCategory[] = [
     {
@@ -82,6 +89,51 @@ export const SkillsSection: React.FC = () => {
     },
   ];
 
+  // Observe when mobile skills container is visible so auto-cycle animates smoothly on phone
+  useEffect(() => {
+    const node = mobileSectionRef.current;
+    if (!node) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setMobileVisible(entries[0]?.isIntersecting ?? false);
+      },
+      { threshold: 0.25 }
+    );
+    obs.observe(node);
+    return () => obs.disconnect();
+  }, []);
+
+  // Auto-cycle slanted panels smoothly on mobile until user taps/interacts
+  useEffect(() => {
+    if (!mobileVisible || userInteracted) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return;
+
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % categories.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [mobileVisible, userInteracted, categories.length]);
+
+  // Center active slanted panel inside horizontal mobile track (never triggers vertical page scroll)
+  useEffect(() => {
+    const track = mobileTrackRef.current;
+    const panel = mobilePanelRefs.current[activeIndex];
+    if (!track || !panel || !mobileVisible || window.innerWidth >= 1024) return;
+
+    const targetLeft =
+      panel.offsetLeft - track.clientWidth / 2 + panel.clientWidth / 2;
+    track.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [activeIndex, mobileVisible]);
+
+  const selectMobilePanel = (idx: number) => {
+    setUserInteracted(true);
+    setActiveIndex(((idx % categories.length) + categories.length) % categories.length);
+  };
+
   return (
     <section
       id="skills"
@@ -117,11 +169,11 @@ export const SkillsSection: React.FC = () => {
                 aria-expanded={isActive}
                 onMouseEnter={() => setActiveIndex(index)}
                 onFocus={() => setActiveIndex(index)}
-                onClick={() => setActiveIndex(isActive ? null : index)}
+                onClick={() => setActiveIndex(index)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setActiveIndex(isActive ? null : index);
+                    setActiveIndex(index);
                   }
                 }}
                 className="relative h-[390px] overflow-hidden cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#aa88ff] backdrop-blur-xl"
@@ -138,7 +190,6 @@ export const SkillsSection: React.FC = () => {
                   willChange: 'transform',
                 }}
               >
-                {/* Slanted Glowing Edge Accent */}
                 <div
                   aria-hidden="true"
                   className="absolute inset-0 pointer-events-none"
@@ -148,9 +199,7 @@ export const SkillsSection: React.FC = () => {
                   }}
                 />
 
-                {/* Panel Content */}
                 <div className="relative z-10 h-full px-8 py-7 flex flex-col justify-between">
-                  {/* Top row: Index + Icon */}
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className="text-xs font-mono font-semibold tracking-widest"
@@ -170,7 +219,6 @@ export const SkillsSection: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Middle: Skills Reveal when Active */}
                   <div
                     className="my-auto pt-4 overflow-hidden transition-all duration-500 ease-smooth"
                     style={{
@@ -196,7 +244,6 @@ export const SkillsSection: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Bottom: Category Title */}
                   <div>
                     <h3
                       className="font-semibold tracking-tight leading-snug transition-all duration-200 ease-smooth"
@@ -223,112 +270,163 @@ export const SkillsSection: React.FC = () => {
           })}
         </div>
 
-        {/* MOBILE & TABLET: Interactive staggered expanding panels matching desktop */}
-        <div className="flex flex-col gap-3.5 lg:hidden">
-          {categories.map((cat, index) => {
-            const isActive = activeIndex === index;
-            const staggerX = cat.staggerUp ? -6 : 6;
+        {/* MOBILE & TABLET: Same Slanted Staggered Parallelogram Panels + Smooth Auto/Tap Widening */}
+        <div ref={mobileSectionRef} className="lg:hidden pop-up" data-delay="1">
+          <div
+            ref={mobileTrackRef}
+            onTouchStart={() => setUserInteracted(true)}
+            className="flex items-center gap-3 overflow-x-auto pt-6 pb-8 px-6 -mx-4 select-none"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {categories.map((cat, index) => {
+              const isActive = activeIndex === index;
+              const staggerY = cat.staggerUp ? -12 : 14;
 
-            return (
-              <div
-                key={cat.number}
-                className="pop-up"
-                data-delay={String((index % 3) + 1)}
-              >
+              return (
                 <div
+                  key={cat.number}
+                  ref={(el) => {
+                    mobilePanelRefs.current[index] = el;
+                  }}
                   role="button"
                   tabIndex={0}
                   aria-expanded={isActive}
-                  onClick={() => setActiveIndex(isActive ? null : index)}
+                  onClick={() => selectMobilePanel(index)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setActiveIndex(isActive ? null : index);
+                      selectMobilePanel(index);
                     }
                   }}
-                  className="relative overflow-hidden cursor-pointer select-none backdrop-blur-xl rounded-2xl border"
+                  className="relative shrink-0 h-[320px] rounded-2xl border overflow-hidden cursor-pointer"
                   style={{
-                    clipPath: 'polygon(14px 0%, 100% 0%, calc(100% - 14px) 100%, 0% 100%)',
-                    transform: `translate3d(${isActive ? 0 : staggerX}px, 0, 0) scale(${isActive ? 1.01 : 1})`,
+                    width: isActive ? '248px' : '78px',
+                    transform: `translate3d(0, ${isActive ? staggerY - 6 : staggerY}px, 0) skewX(-6deg)`,
                     background: isActive
-                      ? 'linear-gradient(145deg, rgba(170, 136, 255, 0.34) 0%, rgba(109, 40, 217, 0.54) 55%, rgba(0, 0, 0, 0.82) 100%)'
-                      : 'var(--bg-card)',
-                    borderColor: isActive ? '#aa88ff' : 'var(--border-subtle)',
+                      ? 'linear-gradient(155deg, rgba(170, 136, 255, 0.36) 0%, rgba(109, 40, 217, 0.56) 55%, rgba(6, 6, 16, 0.92) 100%)'
+                      : 'rgba(8, 8, 16, 0.86)',
+                    borderColor: isActive ? '#aa88ff' : 'rgba(170, 136, 255, 0.22)',
                     boxShadow: isActive
-                      ? '0 0 32px -8px rgba(170, 136, 255, 0.5)'
-                      : 'var(--shadow-sm)',
+                      ? '0 0 28px -6px rgba(170, 136, 255, 0.55)'
+                      : '0 8px 20px -6px rgba(0, 0, 0, 0.6)',
                     transition:
-                      'transform 500ms cubic-bezier(0.16, 1, 0.3, 1), border-color 250ms ease, box-shadow 350ms ease, background 350ms ease',
+                      'width 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1), border-color 250ms ease, box-shadow 350ms ease',
                   }}
                 >
-                <div className="px-6 py-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="text-xs font-mono font-semibold tracking-widest shrink-0"
-                      style={{ color: isActive ? '#ffffff' : '#aa88ff' }}
-                    >
-                      {cat.number}
-                    </span>
-                    <div
-                      className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 ease-smooth"
-                      style={{
-                        borderColor: isActive ? 'rgba(255, 255, 255, 0.45)' : 'var(--border-subtle)',
-                        backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                        transform: isActive ? 'scale(1.06)' : 'scale(1)',
-                      }}
-                    >
-                      {cat.icon}
+                  {/* Un-skew inner content so icons and text stay crisp and upright */}
+                  <div
+                    className="h-full w-full p-4 flex flex-col justify-between"
+                    style={{ transform: 'skewX(6deg)' }}
+                  >
+                    {/* Top: Number + Icon */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-xs font-mono font-semibold"
+                        style={{ color: isActive ? '#ffffff' : '#aa88ff' }}
+                      >
+                        {cat.number}
+                      </span>
+                      <div
+                        className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
+                        style={{
+                          borderColor: isActive
+                            ? 'rgba(255, 255, 255, 0.45)'
+                            : 'rgba(170, 136, 255, 0.25)',
+                          backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                        }}
+                      >
+                        {cat.icon}
+                      </div>
                     </div>
-                    <h3
-                      className="text-base font-semibold tracking-tight truncate"
-                      style={{ color: '#ffffff' }}
-                    >
-                      {cat.title}
-                    </h3>
-                  </div>
 
-                  <ChevronDown
-                    className="w-4 h-4 shrink-0 transition-transform duration-300 ease-smooth"
-                    style={{
-                      color: isActive ? '#ffffff' : '#aa88ff',
-                      transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
-                    }}
-                  />
-                </div>
-
-                {/* Smooth Grid Row Accordion Reveal */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateRows: isActive ? '1fr' : '0fr',
-                    transition: 'grid-template-rows 500ms cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
-                >
-                  <div className="overflow-hidden">
-                    <div
-                      className="px-6 pb-5 pt-1 flex flex-wrap gap-2 transition-opacity duration-300"
-                      style={{ opacity: isActive ? 1 : 0 }}
-                    >
-                      {cat.skills.map((skill) => (
+                    {/* Middle: Vertical title when collapsed, Skill pills when widened */}
+                    {isActive ? (
+                      <div className="my-auto pt-2 flex flex-wrap gap-1.5">
+                        {cat.skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="px-2.5 py-1 rounded-full text-[11px] font-medium border"
+                            style={{
+                              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                              borderColor: 'rgba(255, 255, 255, 0.25)',
+                              color: '#ffffff',
+                            }}
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="my-auto flex items-center justify-center">
                         <span
-                          key={skill}
-                          className="px-3 py-1 rounded-full text-xs font-medium border backdrop-blur-md"
+                          className="text-xs font-medium tracking-wide text-white/80 whitespace-nowrap"
                           style={{
-                            backgroundColor: 'rgba(0, 0, 0, 0.62)',
-                            borderColor: 'rgba(255, 255, 255, 0.25)',
-                            color: '#ffffff',
+                            writingMode: 'vertical-rl',
+                            transform: 'rotate(180deg)',
                           }}
                         >
-                          {skill}
+                          {cat.title}
                         </span>
-                      ))}
+                      </div>
+                    )}
+
+                    {/* Bottom */}
+                    <div>
+                      {isActive ? (
+                        <>
+                          <h3 className="text-base font-semibold text-white leading-tight">
+                            {cat.title}
+                          </h3>
+                          <p className="text-[10px] font-mono text-purple-200 uppercase mt-1">
+                            {cat.skills.length} Skills
+                          </p>
+                        </>
+                      ) : (
+                        <div className="w-1.5 h-1.5 rounded-full bg-[#aa88ff]/70 mx-auto" />
+                      )}
                     </div>
                   </div>
                 </div>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {/* Mobile Controls & Panel Dots */}
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => selectMobilePanel(activeIndex - 1)}
+              aria-label="Previous skill panel"
+              className="w-8 h-8 rounded-full border border-white/15 bg-black/60 flex items-center justify-center text-white"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              {categories.map((cat, idx) => (
+                <button
+                  key={cat.number}
+                  type="button"
+                  onClick={() => selectMobilePanel(idx)}
+                  aria-label={`Show ${cat.title}`}
+                  className="h-1.5 rounded-full transition-all duration-300"
+                  style={{
+                    width: activeIndex === idx ? '20px' : '6px',
+                    backgroundColor: activeIndex === idx ? '#aa88ff' : 'rgba(255, 255, 255, 0.25)',
+                  }}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => selectMobilePanel(activeIndex + 1)}
+              aria-label="Next skill panel"
+              className="w-8 h-8 rounded-full border border-white/15 bg-black/60 flex items-center justify-center text-white"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </section>
