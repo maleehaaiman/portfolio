@@ -11,8 +11,7 @@ export const ShinyText: React.FC<ShinyTextProps> = ({ text, className = '' }) =>
     <motion.span
       className={`inline-block select-none ${className}`}
       style={{
-        backgroundImage:
-          'linear-gradient(100deg, #64CEFB 0%, #64CEFB 35%, #ffffff 50%, #64CEFB 65%, #64CEFB 100%)',
+        backgroundImage: 'var(--shiny-gradient)',
         backgroundSize: '200% 100%',
         WebkitBackgroundClip: 'text',
         backgroundClip: 'text',
@@ -24,7 +23,7 @@ export const ShinyText: React.FC<ShinyTextProps> = ({ text, className = '' }) =>
       transition={{
         repeat: Infinity,
         repeatType: 'loop',
-        duration: 3,
+        duration: 3.4,
         ease: 'linear',
       }}
     >

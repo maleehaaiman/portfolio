@@ -1,48 +1,125 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { AboutSection } from './components/AboutSection';
+import { ProjectsFolderSection } from './components/ProjectsFolderSection';
+import { ProjectsPage } from './components/ProjectsPage';
 import { SkillsSection } from './components/SkillsSection';
 import { HackathonsSection } from './components/HackathonsSection';
-import { InterestsSection } from './components/InterestsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
+import { SwirlBackground } from './components/SwirlBackground';
+import { FloatingScrollLogo } from './components/FloatingScrollLogo';
 import { usePopUpAnimation } from './hooks/useScrollAnimation';
 
+function isProjectsHash(hash: string): boolean {
+  return hash.startsWith('#/projects');
+}
+
 export const App: React.FC = () => {
-  usePopUpAnimation();
+  const [route, setRoute] = useState<'home' | 'projects'>(() =>
+    typeof window !== 'undefined' && isProjectsHash(window.location.hash) ? 'projects' : 'home'
+  );
+
+  usePopUpAnimation(route);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = isProjectsHash(window.location.hash) ? 'projects' : 'home';
+      setRoute(next);
+      if (next === 'home') {
+        const anchor = window.location.hash;
+        if (anchor && !anchor.startsWith('#/')) {
+          window.requestAnimationFrame(() => {
+            const target = document.querySelector(anchor);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth' });
+            }
+          });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleOpenProjects = useCallback(() => {
+    window.location.hash = '#/projects';
+    setRoute('projects');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleBackHome = useCallback(() => {
+    window.location.hash = '#projects';
+    setRoute('home');
+    window.setTimeout(() => {
+      const target = document.querySelector('#projects');
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto' });
+      }
+    }, 40);
+  }, []);
+
+  const handleNavigateSection = useCallback(
+    (href: string) => {
+      if (route !== 'home') {
+        window.location.hash = href;
+        setRoute('home');
+        window.setTimeout(() => {
+          const target = document.querySelector(href);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 60);
+        return;
+      }
+
+      if (href === '#home') {
+        window.history.replaceState(null, '', '#home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const target = document.querySelector(href);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [route]
+  );
+
   return (
-    <div className="relative w-full min-h-screen text-white font-sans antialiased selection:bg-[#64CEFB] selection:text-black">
-      {/* Full-screen looping video background - fixed across entire page, bright and crystal clear! */}
-      <div className="fixed inset-0 w-full h-full z-0 overflow-hidden pointer-events-none">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="w-full h-full object-cover"
-          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_105406_16f4600d-7a92-4292-b96e-b19156c7830a.mp4"
-        />
-        {/* Very light minimal overlay to keep background bright while ensuring text readability */}
-        <div className="absolute inset-0 bg-black/25 pointer-events-none" />
+    <MotionConfig reducedMotion="user">
+      <div className="relative w-full min-h-screen font-sans antialiased text-white">
+        <SwirlBackground />
+
+        {route === 'projects' ? (
+          <ProjectsPage onBack={handleBackHome} />
+        ) : (
+          <>
+            <Navbar onNavigateSection={handleNavigateSection} />
+
+            <FloatingScrollLogo />
+
+            <main className="relative z-10 w-full">
+              <Hero />
+              <AboutSection />
+              <SkillsSection />
+              <HackathonsSection />
+              <ProjectsFolderSection onOpenProjects={handleOpenProjects} />
+              <ContactSection />
+            </main>
+
+            <Footer />
+          </>
+        )}
       </div>
-
-      {/* Fixed Navigation Bar */}
-      <Navbar />
-
-      {/* Main Content Area - Z-index above the moving video background */}
-      <main className="relative z-10 w-full">
-        <Hero />
-        <AboutSection />
-        <SkillsSection />
-        <HackathonsSection />
-        <InterestsSection />
-        <ContactSection />
-      </main>
-
-      {/* Footer */}
-      <Footer />
-    </div>
+    </MotionConfig>
   );
 };
 

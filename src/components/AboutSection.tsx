@@ -1,31 +1,115 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { HeartLogo } from './HeartLogo';
 
 export const AboutSection: React.FC = () => {
-  return (
-    <section id="about" className="relative w-full py-24 sm:py-32 text-white overflow-hidden border-t border-white/10">
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  const [reducedMotion, setReducedMotion] = useState(false);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return (
+    <section
+      id="about"
+      className="relative w-full py-24 sm:py-32 overflow-hidden border-t"
+      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+    >
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
         <div className="mb-12 md:mb-16 pop-up">
-          <h2 className="text-3xl sm:text-5xl font-medium tracking-tight text-white">
+          <h2
+            className="text-3xl sm:text-5xl font-medium tracking-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
             About Me
           </h2>
         </div>
 
-        <div className="rounded-3xl border border-white/15 bg-black/60 backdrop-blur-xl p-8 sm:p-12 md:p-14 shadow-2xl relative overflow-hidden group hover:border-white/30 transition-all duration-300 pop-up" data-delay="1">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#64CEFB]/50 to-transparent" />
-          <div className="max-w-4xl space-y-6 text-white/90 text-base sm:text-lg leading-relaxed font-normal">
-            <p>
-              I am an <span className="text-white font-medium">AI/ML Engineer</span> specializing in <span className="text-white font-medium">Artificial Intelligence</span>, <span className="text-white font-medium">Machine Learning</span>, and <span className="text-white font-medium">Deep Learning</span>, with a strong foundation in software engineering and modern technology. My technical focus centers on architecting predictive models, neural networks, and computer vision systems using <span className="text-white font-medium">Python, PyTorch, TensorFlow, and OpenCV</span>.
-            </p>
-            <p>
-              I bridge theoretical data science with practical software engineering by integrating intelligent machine learning models into functional applications and <span className="text-white font-medium">AI-powered mobile solutions</span>. Combining algorithmic depth with robust database management, modern development toolchains, and intuitive user-centric design, I focus on building efficient, scalable, and production-ready systems that create meaningful impact.
-            </p>
-            <p>
-              Driven by innovation and structured problem-solving, I thrive in dynamic environments that require analytical precision, fast-paced technical iteration, and creative thinking to transform complex data and emerging AI advancements into reliable, high-performance solutions.
-            </p>
+        {/* Two-column layout: Left = About Me frosted glass card, Right = HeartLogo */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left: Frosted Glass Card */}
+          <div
+            className="lg:col-span-7 rounded-3xl border backdrop-blur-xl p-8 sm:p-11 md:p-12 relative overflow-hidden pop-up pop-up-card hover:border-[#aa88ff]/60"
+            data-delay="1"
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-card)',
+            }}
+          >
+            <div
+              className="absolute top-0 left-0 right-0 h-[1.5px]"
+              style={{
+                background: 'linear-gradient(90deg, transparent 0%, #aa88ff 50%, transparent 100%)',
+              }}
+            />
+
+            <div className="space-y-6">
+              {/* First sentence large as headline */}
+              <h3
+                className="text-2xl sm:text-3xl md:text-[34px] font-medium tracking-tight leading-snug pop-up"
+                data-delay="1"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                I&apos;m an AI/ML Engineer who turns data into working, intelligent software.
+              </h3>
+
+              {/* Paragraphs revealed one after another on scroll */}
+              <p
+                className="text-base sm:text-lg leading-relaxed font-normal pop-up"
+                data-delay="2"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                I work across{' '}
+                <span className="font-semibold" style={{ color: 'var(--accent-blue-text)' }}>
+                  Machine Learning
+                </span>{' '}
+                and{' '}
+                <span className="font-semibold" style={{ color: 'var(--accent-blue-text)' }}>
+                  Deep Learning
+                </span>
+                , building predictive models, neural networks and computer vision systems.
+              </p>
+
+              <p
+                className="text-base sm:text-lg leading-relaxed font-normal pop-up"
+                data-delay="3"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                I care about what happens after the model is trained: connecting it to real
+                applications, backing it with well-managed databases and giving it an interface
+                people find easy to use, including AI-powered mobile experiences.
+              </p>
+
+              <p
+                className="text-base sm:text-lg leading-relaxed font-normal pop-up"
+                data-delay="4"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                I enjoy structured problem-solving and fast iteration, and I&apos;m curious about
+                where AI meets robotics.
+              </p>
+            </div>
+          </div>
+
+          {/* Right: HeartLogo Landing Anchor beside About Me (no circle around logo) */}
+          <div className="lg:col-span-5 flex items-center justify-center py-6 lg:py-0">
+            <div
+              id="about-logo-anchor"
+              className="relative w-44 h-32 sm:w-60 sm:h-44 md:w-72 md:h-52 flex items-center justify-center"
+            >
+              {reducedMotion && (
+                <div className="w-full h-full flex items-center justify-center" style={{ filter: 'var(--logo-glow)' }}>
+                  <HeartLogo className="w-full h-full" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
-
       </div>
     </section>
   );
