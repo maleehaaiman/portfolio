@@ -1,265 +1,491 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, FolderOpen } from 'lucide-react';
-import { HeartLogo } from './HeartLogo';
+import React, { useEffect, useRef, useState } from 'react';
+import { ExternalLink, LayoutGrid, Orbit, X } from 'lucide-react';
+import { PROJECTS, ProjectItem } from '../data/projects';
+import { BorderTrail } from './BorderTrail';
 
-interface ProjectsFolderSectionProps {
-  onOpenProjects: () => void;
+function getFibonacciPoint(idx: number, total: number): [number, number, number] {
+  const y = 1 - ((idx + 0.5) / total) * 2;
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const theta = goldenAngle * idx + Math.PI * 0.25;
+  return [Math.cos(theta) * r, y * 0.72, Math.sin(theta) * r];
 }
 
-export const ProjectsFolderSection: React.FC<ProjectsFolderSectionProps> = ({
-  onOpenProjects,
-}) => {
-  const [hovered, setHovered] = useState(false);
+export const ProjectsFolderSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [viewMode, setViewMode] = useState<'sphere' | 'grid'>('sphere');
+  const [selected, setSelected] = useState<ProjectItem | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onOpenProjects();
+  const rotRef = useRef({
+    yaw: 0.15,
+    pitch: -0.05,
+    velYaw: 0.002,
+    velPitch: 0,
+    dragging: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    touchLocked: null as 'drag' | 'scroll' | null,
+  });
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== 'sphere' || !isVisible) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = 0;
+
+    const animate = () => {
+      const s = rotRef.current;
+      if (!s.dragging) {
+        if (Math.abs(s.velYaw) < 0.0016 && !prefersReduced) {
+          s.velYaw += (0.0019 - s.velYaw) * 0.02;
+        }
+        s.yaw += prefersReduced ? 0 : s.velYaw;
+        s.pitch += prefersReduced ? 0 : s.velPitch;
+        s.velYaw *= 0.94;
+        s.velPitch *= 0.94;
+        const maxPitch = (32 * Math.PI) / 180;
+        s.pitch = Math.max(-maxPitch, Math.min(maxPitch, s.pitch));
+      }
+
+      const vw = window.innerWidth;
+      const radius = vw < 640 ? 155 : 265;
+
+      const cosY = Math.cos(s.yaw);
+      const sinY = Math.sin(s.yaw);
+      const cosP = Math.cos(s.pitch);
+      const sinP = Math.sin(s.pitch);
+
+      PROJECTS.forEach((_, idx) => {
+        const card = cardRefs.current[idx];
+        if (!card) return;
+
+        const [bx, by, bz] = getFibonacciPoint(idx, PROJECTS.length);
+        // Rotate around Y (yaw)
+        const x1 = bx * cosY - bz * sinY;
+        const z1 = bx * sinY + bz * cosY;
+        // Rotate around X (pitch)
+        const y2 = by * cosP - z1 * sinP;
+        const z2 = by * sinP + z1 * cosP;
+
+        const px = x1 * radius;
+        const py = y2 * radius * 0.78;
+        const pz = z2 * radius;
+
+        const depthNorm = (z2 + 1) * 0.5;
+        const scale = 0.72 + depthNorm * 0.34;
+        const opacity = 0.36 + depthNorm * 0.64;
+
+        card.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, ${pz.toFixed(2)}px) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = `${Math.round(120 + pz)}`;
+      });
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafId);
+  }, [viewMode, isVisible]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (viewMode !== 'sphere') return;
+    const s = rotRef.current;
+    s.dragging = true;
+    s.moved = false;
+    s.startX = e.clientX;
+    s.startY = e.clientY;
+    s.lastX = e.clientX;
+    s.lastY = e.clientY;
+    s.touchLocked = e.pointerType === 'touch' ? null : 'drag';
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = rotRef.current;
+    if (!s.dragging || viewMode !== 'sphere') return;
+
+    const totalDx = Math.abs(e.clientX - s.startX);
+    const totalDy = Math.abs(e.clientY - s.startY);
+
+    if (s.touchLocked === null && (totalDx > 6 || totalDy > 6)) {
+      s.touchLocked = totalDx >= totalDy * 1.15 ? 'drag' : 'scroll';
     }
+    if (s.touchLocked === 'scroll') return;
+
+    const dx = e.clientX - s.lastX;
+    const dy = e.clientY - s.lastY;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) s.moved = true;
+
+    s.yaw += dx * 0.0065;
+    s.pitch -= dy * 0.005;
+    const maxPitch = (32 * Math.PI) / 180;
+    s.pitch = Math.max(-maxPitch, Math.min(maxPitch, s.pitch));
+
+    s.velYaw = dx * 0.004;
+    s.velPitch = -dy * 0.003;
+    s.lastX = e.clientX;
+    s.lastY = e.clientY;
+  };
+
+  const onPointerUp = () => {
+    rotRef.current.dragging = false;
+    rotRef.current.touchLocked = null;
   };
 
   return (
     <section
       id="projects"
-      className="relative w-full py-24 sm:py-32 border-t"
-      style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+      ref={sectionRef}
+      className="relative w-full overflow-hidden border-t border-white/[0.08] bg-black py-24 text-[#f4f2ef] sm:py-32"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="mb-12 md:mb-16 text-center pop-up">
-          <span
-            className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.22em] mb-3"
-            style={{ color: '#aa88ff' }}
-          >
-            <span className="w-6 h-[1px] bg-[#aa88ff]" />
-            Work
-            <span className="w-6 h-[1px] bg-[#aa88ff]" />
-          </span>
-          <h2
-            className="text-3xl sm:text-5xl font-medium tracking-tight"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            Projects
-          </h2>
+      {/* Vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.26) 80%, rgba(0, 0, 0, 0.72) 100%)',
+        }}
+      />
+
+      <div className="relative z-10 mx-auto max-w-6xl px-6 sm:px-10">
+        {/* Header bar */}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.12] pb-6">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#f4f2ef]/55">
+              Work
+            </p>
+            <h2
+              className="mt-2 text-3xl font-normal tracking-tight text-[#f4f2ef] sm:text-5xl"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              Projects
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setViewMode((m) => (m === 'sphere' ? 'grid' : 'sphere'))}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#f4f2ef] transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.1]"
+            >
+              {viewMode === 'sphere' ? (
+                <>
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  Grid
+                </>
+              ) : (
+                <>
+                  <Orbit className="h-3.5 w-3.5" />
+                  3D Sphere
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
-        {/* Centered Frosted Translucent Folder */}
-        <div className="flex justify-center items-center pop-up" data-delay="1">
-          <button
-            type="button"
-            onClick={onOpenProjects}
-            onKeyDown={handleKeyDown}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onFocus={() => setHovered(true)}
-            onBlur={() => setHovered(false)}
-            aria-label="Open Projects Page"
-            className="group relative w-[290px] sm:w-[360px] md:w-[410px] aspect-[4/4.85] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#aa88ff] rounded-3xl cursor-pointer select-none"
-            style={{ perspective: '1600px' }}
+        {viewMode === 'sphere' ? (
+          <div
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            className="relative mx-auto mt-10 flex h-[520px] w-full select-none items-center justify-center overflow-hidden sm:h-[580px] cursor-grab active:cursor-grabbing"
+            style={{ perspective: '1400px' }}
           >
-            {/* Ambient radial purple glow beneath folder */}
+            {/* Optical center Playfair headline inside sphere */}
             <div
               aria-hidden="true"
-              className="absolute -inset-6 rounded-[40px] blur-2xl pointer-events-none transition-opacity duration-500 ease-smooth"
-              style={{
-                opacity: hovered ? 0.9 : 0.5,
-                background:
-                  'radial-gradient(circle at 45% 50%, rgba(170, 136, 255, 0.32), transparent 76%)',
-              }}
-            />
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+            >
+              <span
+                className="text-5xl italic text-[#f4f2ef]/15 sm:text-8xl"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                Projects
+              </span>
+              <span className="mt-2 font-mono text-[10px] uppercase tracking-[0.26em] text-[#f4f2ef]/35">
+                Drag to rotate · Click card
+              </span>
+            </div>
 
             <div
-              className="relative w-full h-full transition-transform duration-300 ease-smooth"
-              style={{
-                transformStyle: 'preserve-3d',
-                transform: hovered
-                  ? 'scale(1.02) translate3d(0, -6px, 0)'
-                  : 'scale(1) translate3d(0, 0, 0)',
-              }}
+              className="relative flex items-center justify-center"
+              style={{ transformStyle: 'preserve-3d' }}
             >
-              {/* Back Folder Base + Lower-Right Tab */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 rounded-2xl border backdrop-blur-md"
-                style={{
-                  background:
-                    'linear-gradient(155deg, rgba(42, 24, 78, 0.82) 0%, rgba(8, 6, 22, 0.92) 100%)',
-                  borderColor: 'rgba(170, 136, 255, 0.4)',
-                  boxShadow: '0 28px 65px -15px rgba(0, 0, 0, 0.7), 0 0 38px -10px rgba(170, 136, 255, 0.28)',
-                }}
-              >
-                <div
-                  className="absolute -right-3 bottom-10 w-4 h-28 rounded-r-lg border border-l-0"
-                  style={{
-                    background:
-                      'linear-gradient(180deg, rgba(170, 136, 255, 0.45) 0%, rgba(76, 29, 149, 0.72) 100%)',
-                    borderColor: 'rgba(170, 136, 255, 0.45)',
+              {PROJECTS.map((project, idx) => (
+                <button
+                  key={project.id}
+                  type="button"
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
                   }}
-                />
-              </div>
-
-              {/* Clean Layered Paper Edges (slide slightly on hover) */}
-              <div
-                aria-hidden="true"
-                className="absolute left-4 right-1 -top-3 bottom-1 rounded-xl border transition-transform duration-500 ease-smooth"
-                style={{
-                  background: 'linear-gradient(135deg, #ede9fe 0%, #c4b5fd 100%)',
-                  borderColor: 'rgba(255, 255, 255, 0.65)',
-                  transform: hovered
-                    ? 'translate3d(12px, -14px, 0) rotate(2deg)'
-                    : 'translate3d(4px, -4px, 0) rotate(1deg)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute left-3 right-0 top-0 -bottom-2.5 rounded-xl border transition-transform duration-500 ease-smooth"
-                style={{
-                  background: 'linear-gradient(160deg, #f5f3ff 0%, #ddd6fe 100%)',
-                  borderColor: 'rgba(255, 255, 255, 0.85)',
-                  transform: hovered
-                    ? 'translate3d(16px, -7px, 0) rotate(0.8deg)'
-                    : 'translate3d(6px, 2px, 0) rotate(-0.5deg)',
-                }}
-              />
-
-              {/* Frosted Translucent Front Cover */}
-              <div
-                className="absolute inset-0 rounded-2xl border backdrop-blur-xl transition-transform duration-500 ease-smooth overflow-visible"
-                style={{
-                  transformOrigin: 'left center',
-                  transformStyle: 'preserve-3d',
-                  transform: hovered
-                    ? 'rotateY(-12deg) rotateX(2deg) translate3d(0, -3px, 10px)'
-                    : 'rotateY(0deg) translateZ(0px)',
-                  background:
-                    'linear-gradient(145deg, rgba(170, 136, 255, 0.28) 0%, rgba(59, 28, 108, 0.62) 48%, rgba(14, 10, 32, 0.80) 100%)',
-                  borderColor: 'rgba(216, 196, 255, 0.48)',
-                  boxShadow:
-                    'inset 0 1px 1px rgba(255, 255, 255, 0.45), inset -1px 0 14px rgba(170, 136, 255, 0.25), 0 24px 50px -12px rgba(0, 0, 0, 0.6)',
-                }}
-              >
-                {/* Left Vertical Spine Ridges */}
-                <div
-                  aria-hidden="true"
-                  className="absolute top-0 bottom-0 left-0 w-9 sm:w-11 rounded-l-2xl border-r pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(170,136,255,0.14) 45%, rgba(10,6,24,0.35) 100%)',
-                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                  onClick={() => {
+                    if (!rotRef.current.moved) setSelected(project);
                   }}
+                  className="group absolute w-[225px] overflow-hidden rounded-xl border border-white/15 bg-[#0f1112]/95 text-left shadow-[0_24px_64px_rgba(0,0,0,0.9)] transition-[border-color] duration-200 hover:border-white/50 sm:w-[275px]"
+                  style={{ backfaceVisibility: 'hidden', willChange: 'transform, opacity' }}
                 >
-                  <div className="absolute top-2 bottom-2 left-3.5 w-[1px] bg-white/25" />
-                  <div className="absolute top-2 bottom-2 left-5 w-[1px] bg-black/25" />
-                </div>
-
-                {/* Diagonal Frosted Sheen */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-2xl pointer-events-none opacity-65"
-                  style={{
-                    background:
-                      'linear-gradient(125deg, rgba(255,255,255,0.18) 0%, transparent 45%, rgba(170,136,255,0.10) 80%, transparent 100%)',
-                  }}
-                />
-
-                {/* Silver Metallic Paper Clip at Top-Left */}
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-3.5 left-12 sm:left-14 w-6 h-16 pointer-events-none transition-transform duration-300 ease-smooth"
-                  style={{
-                    transform: hovered ? 'translate3d(0, -4px, 0)' : 'translate3d(0, 0, 0)',
-                  }}
-                >
-                  <svg viewBox="0 0 28 74" className="w-full h-full drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]">
-                    <path
-                      d="M7 18 L7 55 A7 7 0 0 0 21 55 L21 12 A9.5 9.5 0 0 0 2 12 L2 58"
-                      fill="none"
-                      stroke="url(#paperClipMetal)"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                    />
-                    <defs>
-                      <linearGradient id="paperClipMetal" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#f8fafc" />
-                        <stop offset="50%" stopColor="#94a3b8" />
-                        <stop offset="100%" stopColor="#e2e8f0" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-
-                {/* Black Binder Clip on Right Edge */}
-                <div
-                  aria-hidden="true"
-                  className="absolute top-[42%] -right-2.5 flex items-center pointer-events-none transition-transform duration-300 ease-smooth"
-                  style={{
-                    transform: hovered ? 'translate3d(4px, 0, 0)' : 'translate3d(0, 0, 0)',
-                  }}
-                >
-                  <svg
-                    viewBox="0 0 58 34"
-                    className="w-12 sm:w-14 h-8 -mr-2.5 drop-shadow-[0_3px_5px_rgba(0,0,0,0.45)]"
-                  >
-                    <path
-                      d="M54 10 L26 10 C12 3 4 9 4 17 C4 25 12 31 26 24 L54 24"
-                      fill="none"
-                      stroke="#cbd5e1"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div
-                    className="w-7 sm:w-8 h-10 sm:h-11 rounded-sm border flex flex-col justify-between py-1"
+                  <BorderTrail
+                    size={90}
+                    delay={idx * 0.7}
                     style={{
-                      background: 'linear-gradient(180deg, #1e293b 0%, #090d16 55%, #020617 100%)',
-                      borderColor: 'rgba(148, 163, 184, 0.35)',
-                      boxShadow: '-3px 4px 10px rgba(0, 0, 0, 0.55)',
+                      boxShadow:
+                        '0px 0px 55px 25px rgb(255 255 255 / 48%), 0 0 90px 50px rgb(0 0 0 / 50%)',
                     }}
-                  >
-                    <div className="w-full h-[2px] bg-white/15" />
-                    <div className="w-full h-[2px] bg-white/10" />
+                  />
+                  <div className="relative h-32 w-full overflow-hidden border-b border-white/10 bg-[#151718] sm:h-36">
+                    {project.image ? (
+                      <img
+                        src={`${import.meta.env.BASE_URL}${project.image}`}
+                        alt={project.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+                        <span className="font-mono text-xs uppercase tracking-[0.22em] text-[#f4f2ef]/30">
+                          {project.number}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f4f2ef]/45">
+                          No project uploaded
+                        </span>
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f1112] via-transparent to-transparent" />
                   </div>
-                </div>
 
-                {/* Cover Text */}
-                <div className="relative z-10 h-full flex flex-col justify-between pl-14 sm:pl-16 pr-8 py-12 sm:py-14">
-                  <div className="mt-8 sm:mt-10">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="h-[2px] w-6 bg-[#aa88ff]" />
+                  <div className="p-4 sm:p-5">
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#f4f2ef]/50">
+                      <span>{project.number}</span>
+                      <span>{project.isPlaceholder ? 'Empty Slot' : 'Live'}</span>
                     </div>
-                    <h3 className="text-white text-xl sm:text-2xl font-semibold tracking-wider uppercase drop-shadow-sm">
-                      PROJECTS
+                    <h3
+                      className="mt-1.5 text-lg font-normal text-[#f4f2ef] sm:text-xl"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                    >
+                      {project.title}
                     </h3>
-                    <p className="mt-1.5 text-[#ddd6fe] text-xs sm:text-sm font-mono tracking-wide uppercase">
-                      AI / ML Portfolio
-                    </p>
-                    <p className="mt-1 text-white/85 text-xs sm:text-sm font-medium tracking-wide">
-                      Shaik Maleeha Aiman
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#f4f2ef]/60">
+                      {project.summary}
                     </p>
                   </div>
-
-                  {/* Bottom bar: Open hint + subtle HeartLogo emblem */}
-                  <div className="flex items-end justify-between gap-4">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-white/90 px-3 py-1.5 rounded-full border border-white/25 bg-black/30 backdrop-blur-sm transition-transform duration-200 ease-smooth group-hover:translate-x-1">
-                      <FolderOpen className="w-3.5 h-3.5 text-[#aa88ff]" />
-                      <span>Open Projects</span>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#aa88ff]" />
-                    </span>
-
-                    <HeartLogo
-                      className="w-10 h-7 opacity-85"
-                      fill="#ffffff"
-                      style={{ filter: 'drop-shadow(0 0 10px rgba(170, 136, 255, 0.55))' }}
-                    />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {PROJECTS.map((project, idx) => (
+              <div
+                key={project.id}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#0f1112] transition-colors duration-300 hover:border-white/40"
+              >
+                <BorderTrail
+                  size={100}
+                  delay={idx * 0.7}
+                  style={{
+                    boxShadow:
+                      '0px 0px 60px 30px rgb(255 255 255 / 50%), 0 0 100px 60px rgb(0 0 0 / 50%), 0 0 140px 90px rgb(0 0 0 / 50%)',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setSelected(project)}
+                  className="text-left"
+                >
+                  <div className="relative h-52 w-full overflow-hidden border-b border-white/10 bg-[#151718]">
+                    {project.image ? (
+                      <img
+                        src={`${import.meta.env.BASE_URL}${project.image}`}
+                        alt={project.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+                        <span className="font-mono text-sm uppercase tracking-[0.22em] text-[#f4f2ef]/30">
+                          {project.number}
+                        </span>
+                        <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#f4f2ef]/45">
+                          No project uploaded
+                        </span>
+                      </div>
+                    )}
                   </div>
+
+                  <div className="p-6">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-[#f4f2ef]/50">
+                      <span>{project.number}</span>
+                      <span>{project.isPlaceholder ? 'Empty Slot' : 'Featured'}</span>
+                    </div>
+                    <h3
+                      className="mt-2 text-2xl font-normal text-[#f4f2ef]"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                    >
+                      {project.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#f4f2ef]/65">
+                      {project.description}
+                    </p>
+                  </div>
+                </button>
+
+                <div className="flex items-center justify-between border-t border-white/10 px-6 py-4">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(project)}
+                    className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#f4f2ef]/75 hover:text-white"
+                  >
+                    Inspect -&gt;
+                  </button>
+                  {project.demoUrl && (
+                    <a
+                      href={project.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#f4f2ef] hover:underline"
+                    >
+                      Live App
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
                 </div>
               </div>
-            </div>
-          </button>
-        </div>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Lightbox Modal */}
+      {selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.title}
+          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white/20 bg-[#0f1112] text-[#f4f2ef] shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Close project"
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/70 text-[#f4f2ef] transition-colors hover:border-white/50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="relative h-56 w-full border-b border-white/10 bg-[#151718] sm:h-64">
+              {selected.image ? (
+                <img
+                  src={`${import.meta.env.BASE_URL}${selected.image}`}
+                  alt={selected.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+                  <span className="font-mono text-sm uppercase tracking-[0.22em] text-[#f4f2ef]/30">
+                    {selected.number}
+                  </span>
+                  <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#f4f2ef]/45">
+                    No project uploaded
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 sm:p-8">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-[#f4f2ef]/50">
+                <span>Project {selected.number}</span>
+                <span>{selected.isPlaceholder ? 'Placeholder' : 'Deployed'}</span>
+              </div>
+
+              <h3
+                className="mt-2 text-3xl font-normal text-white"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                {selected.title}
+              </h3>
+
+              <p className="mt-1 font-mono text-xs uppercase tracking-[0.14em] text-[#f4f2ef]/55">
+                {selected.summary}
+              </p>
+
+              <p className="mt-5 text-sm leading-relaxed text-[#f4f2ef]/80">
+                {selected.description}
+              </p>
+
+              {selected.techUsed.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {selected.techUsed.map((tech) => (
+                    <span
+                      key={tech}
+                      className="rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] text-[#f4f2ef]/80"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {(selected.demoUrl || selected.githubUrl) && (
+                <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+                  {selected.demoUrl && (
+                    <a
+                      href={selected.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#f4f2ef] px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-black transition-colors hover:bg-white"
+                    >
+                      Open Live Demo
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {selected.githubUrl && (
+                    <a
+                      href={selected.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#f4f2ef] transition-colors hover:border-white/50"
+                    >
+                      GitHub
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
-
-export default ProjectsFolderSection;

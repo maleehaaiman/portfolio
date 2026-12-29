@@ -9,8 +9,6 @@ import { SkillsSection } from './components/SkillsSection';
 import { HackathonsSection } from './components/HackathonsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
-import { SwirlBackground } from './components/SwirlBackground';
-import { FloatingScrollLogo } from './components/FloatingScrollLogo';
 import { usePopUpAnimation } from './hooks/useScrollAnimation';
 
 function isProjectsHash(hash: string): boolean {
@@ -21,8 +19,19 @@ export const App: React.FC = () => {
   const [route, setRoute] = useState<'home' | 'projects'>(() =>
     typeof window !== 'undefined' && isProjectsHash(window.location.hash) ? 'projects' : 'home'
   );
+  const [pastHero, setPastHero] = useState(false);
 
   usePopUpAnimation(route);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const vh = window.innerHeight || 800;
+      setPastHero(window.scrollY > vh * 0.65);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -44,12 +53,6 @@ export const App: React.FC = () => {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  const handleOpenProjects = useCallback(() => {
-    window.location.hash = '#/projects';
-    setRoute('projects');
-    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const handleBackHome = useCallback(() => {
@@ -95,23 +98,20 @@ export const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative w-full min-h-screen font-sans antialiased text-white">
-        <SwirlBackground />
+      <div className="relative w-full min-h-screen bg-black font-sans antialiased text-[#f4f2ef]">
 
         {route === 'projects' ? (
           <ProjectsPage onBack={handleBackHome} />
         ) : (
           <>
-            <Navbar onNavigateSection={handleNavigateSection} />
-
-            <FloatingScrollLogo />
+            <Navbar onNavigateSection={handleNavigateSection} visible={pastHero} />
 
             <main className="relative z-10 w-full">
-              <Hero />
+              <Hero onNavigateSection={handleNavigateSection} />
               <AboutSection />
               <SkillsSection />
               <HackathonsSection />
-              <ProjectsFolderSection onOpenProjects={handleOpenProjects} />
+              <ProjectsFolderSection />
               <ContactSection />
             </main>
 

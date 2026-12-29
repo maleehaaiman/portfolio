@@ -5,9 +5,10 @@ import { HeartLogo } from './HeartLogo';
 
 interface NavbarProps {
   onNavigateSection?: (hash: string) => void;
+  visible?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onNavigateSection }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onNavigateSection, visible = true }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
@@ -30,9 +31,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigateSection }) => {
   return (
     <motion.header
       className="fixed top-0 left-0 right-0 z-50 w-full"
-      initial={{ y: -64, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+      initial={false}
+      animate={{
+        y: visible ? 0 : -72,
+        opacity: visible ? 1 : 0,
+      }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      style={{ pointerEvents: visible ? 'auto' : 'none' }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
         <div className="flex items-center justify-between gap-4">
@@ -66,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigateSection }) => {
                   <a
                     href={link.href}
                     onClick={(e) => handleNavClick(e, link.href)}
-                    className="text-white/80 hover:text-[#aa88ff] transition-colors duration-200 ease-smooth text-sm font-normal flex items-center gap-1 group/link"
+                    className="text-[#f4f2ef]/75 hover:text-white transition-colors duration-200 ease-smooth text-sm font-normal flex items-center gap-1 group/link"
                   >
                     <span>{link.label}</span>
                     {link.hasArrow && (

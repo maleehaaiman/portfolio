@@ -9,11 +9,11 @@ export const Footer: React.FC = () => {
 
   return (
     <footer
-      className="w-full py-12 backdrop-blur-md border-t relative z-10"
+      className="w-full py-12 bg-black border-t border-white/[0.08] relative z-10 text-[#f4f2ef]"
       style={{
-        backgroundColor: 'var(--bg-footer)',
-        borderColor: 'var(--border-subtle)',
-        color: 'var(--text-primary)',
+        backgroundColor: '#000000',
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        color: '#f4f2ef',
       }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -28,7 +28,7 @@ export const Footer: React.FC = () => {
               <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>
                 Shaik Maleeha Aiman
               </p>
-              <p className="text-xs font-mono" style={{ color: 'var(--accent-blue-text)' }}>
+              <p className="text-xs font-mono text-[#f4f2ef]/65">
                 AI/ML Engineer
               </p>
             </div>
@@ -52,7 +52,7 @@ export const Footer: React.FC = () => {
             aria-label="Scroll to top"
           >
             <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5" style={{ color: 'var(--accent-blue-text)' }} />
+            <ArrowUp className="w-3.5 h-3.5 text-[#f4f2ef]" />
           </button>
         </div>
       </div>

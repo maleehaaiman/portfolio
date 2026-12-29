@@ -153,7 +153,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
 
   return (
     <div
-      className="relative z-10 min-h-screen w-full flex flex-col animate-[pageEnter_600ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
+      className="relative z-10 min-h-screen w-full flex flex-col bg-black animate-[pageEnter_600ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
       style={{ color: 'var(--text-primary)' }}
     >
       {/* Top Header */}
@@ -170,7 +170,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
               boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <ArrowLeft className="w-4 h-4 text-[#aa88ff]" />
+            <ArrowLeft className="w-4 h-4 text-[#f4f2ef]" />
             <span>Back</span>
           </button>
 
@@ -182,7 +182,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
             <span
               className="text-xs font-mono px-2.5 py-0.5 rounded-full border"
               style={{
-                color: '#aa88ff',
+                color: '#f4f2ef',
                 borderColor: 'var(--border-strong)',
                 backgroundColor: 'rgba(170, 136, 255, 0.14)',
               }}
@@ -228,7 +228,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                       y1={280 + Math.sin(rad) * 180}
                       x2={x2}
                       y2={y2}
-                      stroke={deg === 0 ? 'rgba(170,136,255,0.4)' : 'var(--border-subtle)'}
+                      stroke={deg === 0 ? 'rgba(244,242,239,0.4)' : 'var(--border-subtle)'}
                       strokeWidth={deg === 0 ? '1.5' : '1'}
                     />
                   );
@@ -277,8 +277,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                       top: `${y}px`,
                       transform: `rotate(${dist * 24}deg) scale(${isCentered ? 1.15 : 0.92})`,
                       backgroundColor: isCentered ? 'rgba(170, 136, 255, 0.22)' : 'transparent',
-                      border: isCentered ? '1px solid #aa88ff' : '1px solid transparent',
-                      color: isCentered ? '#aa88ff' : 'var(--text-muted)',
+                      border: isCentered ? '1px solid #f4f2ef' : '1px solid transparent',
+                      color: isCentered ? '#f4f2ef' : 'var(--text-muted)',
                       transition: isDragging
                         ? 'none'
                         : 'left 500ms cubic-bezier(0.16,1,0.3,1), top 500ms cubic-bezier(0.16,1,0.3,1), transform 500ms cubic-bezier(0.16,1,0.3,1)',
@@ -328,7 +328,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                         backgroundColor: isCentered
                           ? 'var(--bg-card-strong)'
                           : 'var(--bg-card)',
-                        borderColor: isCentered ? '#aa88ff' : 'var(--border-subtle)',
+                        borderColor: isCentered ? '#f4f2ef' : 'var(--border-subtle)',
                         boxShadow: isCentered
                           ? '0 0 0 1px rgba(170,136,255,0.55), 0 18px 40px -10px rgba(170,136,255,0.4)'
                           : 'var(--shadow-sm)',
@@ -337,12 +337,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                       <div className="flex items-center justify-between">
                         <span
                           className="text-[11px] font-mono font-semibold"
-                          style={{ color: isCentered ? '#aa88ff' : 'var(--text-muted)' }}
+                          style={{ color: isCentered ? '#f4f2ef' : 'var(--text-muted)' }}
                         >
                           {project.number}
                         </span>
                         {isCentered && (
-                          <span className="w-2 h-2 rounded-full bg-[#aa88ff] shadow-[0_0_8px_#aa88ff]" />
+                          <span className="w-2 h-2 rounded-full bg-[#f4f2ef] shadow-[0_0_8px_#f4f2ef]" />
                         )}
                       </div>
                       <p
@@ -361,8 +361,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                 className="absolute left-[315px] top-1/2 -translate-y-1/2 z-40 hidden xl:flex items-center gap-3 pointer-events-auto"
               >
                 <div className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#aa88ff]" />
-                  <span className="w-4 h-[1px] bg-[#aa88ff]/60" />
+                  <span className="w-2 h-2 rounded-full bg-[#f4f2ef]" />
+                  <span className="w-4 h-[1px] bg-[#f4f2ef]/60" />
                 </div>
 
                 <div
@@ -376,7 +376,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                   <div className="min-w-0 flex-1">
                     <p
                       className="text-[11px] font-mono uppercase tracking-wider"
-                      style={{ color: '#aa88ff' }}
+                      style={{ color: '#f4f2ef' }}
                     >
                       Project {activeProject.number}
                     </p>
@@ -394,7 +394,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Open project link"
-                      className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#aa88ff] text-slate-950 hover:scale-105 transition-transform duration-200 ease-smooth shrink-0"
+                      className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#f4f2ef] text-slate-950 hover:scale-105 transition-transform duration-200 ease-smooth shrink-0"
                     >
                       <Play className="w-4 h-4 fill-current ml-0.5" />
                     </a>
@@ -451,16 +451,16 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
               <div
                 className="absolute top-0 left-0 right-0 h-[2px]"
                 style={{
-                  background: 'linear-gradient(90deg, #aa88ff 0%, transparent 100%)',
+                  background: 'linear-gradient(90deg, #f4f2ef 0%, transparent 100%)',
                 }}
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <span
                   className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em]"
-                  style={{ color: '#aa88ff' }}
+                  style={{ color: '#f4f2ef' }}
                 >
-                  <span className="w-5 h-[1px] bg-[#aa88ff]" />
+                  <span className="w-5 h-[1px] bg-[#f4f2ef]" />
                   Project {activeProject.number} of 0{count}
                 </span>
               </div>
@@ -532,12 +532,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium border transition-transform duration-200 ease-smooth hover:scale-105"
                       style={{
-                        backgroundColor: 'var(--accent-purple-soft)',
+                        backgroundColor: 'rgba(244, 242, 239, 0.12)',
                         color: 'var(--text-primary)',
                         borderColor: 'var(--border-strong)',
                       }}
                     >
-                      <ExternalLink className="w-4 h-4 text-[#aa88ff]" />
+                      <ExternalLink className="w-4 h-4 text-[#f4f2ef]" />
                       <span>Live Demo</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </a>
@@ -555,7 +555,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                         borderColor: 'var(--border-strong)',
                       }}
                     >
-                      <Github className="w-4 h-4 text-[#aa88ff]" />
+                      <Github className="w-4 h-4 text-[#f4f2ef]" />
                       <span>GitHub Link</span>
                       <ArrowUpRight className="w-4 h-4" />
                     </a>
@@ -630,7 +630,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                     opacity,
                     zIndex: isCentered ? 20 : 10,
                     backgroundColor: isCentered ? 'var(--bg-card-strong)' : 'var(--bg-card)',
-                    borderColor: isCentered ? '#aa88ff' : 'var(--border-subtle)',
+                    borderColor: isCentered ? '#f4f2ef' : 'var(--border-subtle)',
                     boxShadow: isCentered
                       ? '0 0 0 1px rgba(170,136,255,0.5), 0 10px 25px -8px rgba(170,136,255,0.38)'
                       : 'var(--shadow-sm)',
@@ -640,8 +640,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onBack }) => {
                   }}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono">
-                    <span style={{ color: '#aa88ff' }}>{project.number}</span>
-                    {isCentered && <span className="text-[#aa88ff]">●</span>}
+                    <span style={{ color: '#f4f2ef' }}>{project.number}</span>
+                    {isCentered && <span className="text-[#f4f2ef]">●</span>}
                   </div>
                   <p
                     className="text-xs font-medium truncate mt-1"
